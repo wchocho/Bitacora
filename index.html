@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Una bitácora local para trabajo realizado, pendientes, reuniones, notas y resúmenes semanales."
+    />
+    <meta name="theme-color" content="#f5f5f7" />
+    <title>Bitácora — pendientes y semana</title>
+    <link rel="stylesheet" href="styles.css?v=11" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+    <div class="app-shell">
+      <header class="sidebar">
+        <div class="brand-area">
+          <div class="brand">
+            <div>
+              <strong>Bitácora</strong>
+              <span>Tu semana, en claro.</span>
+            </div>
+          </div>
+          <div class="context-tools">
+            <label class="context-switcher" for="contextSwitcher">
+              <span class="sr-only">Espacio activo</span>
+              <select id="contextSwitcher" aria-label="Espacio activo"></select>
+            </label>
+            <button class="context-manage-button" id="manageContextsButton" type="button" aria-label="Administrar espacios" title="Administrar espacios">•••</button>
+          </div>
+        </div>
+
+        <nav class="main-nav" aria-label="Secciones">
+          <span class="nav-section-label">Registrar</span>
+          <button class="nav-item is-active" data-view="activity" type="button" aria-current="page">
+            <span>Trabajo</span>
+            <span class="nav-count" id="activityNavCount">0</span>
+          </button>
+          <button class="nav-item" data-view="tasks" type="button">
+            <span>Pendientes</span>
+            <span class="nav-count" id="pendingNavCount">0</span>
+          </button>
+          <button class="nav-item" data-view="meetings" type="button">
+            <span>Reuniones</span>
+            <span class="nav-count" id="meetingNavCount">0</span>
+          </button>
+          <button class="nav-item" data-view="notes" type="button">
+            <span>Notas</span>
+            <span class="nav-count" id="noteNavCount">0</span>
+          </button>
+          <span class="nav-section-label">Organizar</span>
+          <button class="nav-item" data-view="resources" type="button">
+            <span>Recursos</span>
+            <span class="nav-count" id="resourceNavCount">0</span>
+          </button>
+          <button class="nav-item" data-view="topics" type="button">
+            <span>Categorías</span>
+            <span class="nav-count" id="topicNavCount">0</span>
+          </button>
+          <span class="nav-section-label">Cierre</span>
+          <button class="nav-item" data-view="stats" type="button">
+            <span>Estadísticas</span>
+          </button>
+          <button class="nav-item" data-view="week" type="button">
+            <span>Mi semana</span>
+            <span class="nav-dot" aria-hidden="true"></span>
+          </button>
+        </nav>
+
+        <details class="data-menu">
+          <summary class="data-menu-trigger">Datos</summary>
+          <div class="data-menu-panel">
+            <div class="sidebar-note">
+              <span class="eyebrow">Guardado</span>
+              <p id="storageStatus">En este navegador</p>
+              <p class="muted" id="backupStatus">Todavía no hiciste un respaldo.</p>
+            </div>
+            <div class="backup-actions">
+              <button class="button button-secondary button-full" id="exportButton" type="button">
+                Descargar respaldo
+              </button>
+              <button class="button button-quiet button-full" id="importButton" type="button">
+                Restaurar respaldo
+              </button>
+              <button class="button button-quiet button-full" id="recoverButton" type="button" disabled>
+                Recuperar guardado automático
+              </button>
+              <input id="importInput" type="file" accept="application/json,.json" hidden />
+            </div>
+          </div>
+        </details>
+      </header>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <header class="topbar">
+          <div>
+            <p class="today-label" id="todayLabel"></p>
+            <p class="topbar-subtitle" id="topbarSubtitle">Cada línea que registres hoy te ahorra memoria el viernes.</p>
+          </div>
+          <button class="button button-primary quick-capture-button" id="quickCaptureButton" type="button" aria-keyshortcuts="N">
+            + Capturar
+          </button>
+          <label class="search-box" for="searchInput">
+            <span aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="Buscar trabajo" autocomplete="off" />
+            <kbd>/</kbd>
+          </label>
+          <label class="topic-filter-box" for="globalTopicFilter">
+            <span>Tema</span>
+            <select id="globalTopicFilter">
+              <option value="">Todos</option>
+            </select>
+          </label>
+          <label class="subtopic-filter-box" for="globalSubtopicFilter">
+            <span>Subtema</span>
+            <select id="globalSubtopicFilter" disabled>
+              <option value="">Todos</option>
+            </select>
+          </label>
+        </header>
+
+        <section class="app-view" id="tasksView" data-view-panel="tasks" aria-labelledby="tasksHeading" hidden>
+          <div class="capture-card">
+            <div class="capture-copy">
+              <span class="eyebrow">Captura rápida</span>
+              <h1 id="tasksHeading">¿Qué tenés que hacer?</h1>
+              <p>Sólo el texto es obligatorio. Lo demás puede esperar.</p>
+            </div>
+            <form id="taskForm" class="task-capture-form task-capture-form-wide">
+              <label class="sr-only" for="taskTitleInput">Nuevo pendiente</label>
+              <input
+                id="taskTitleInput"
+                name="title"
+                type="text"
+                maxlength="240"
+                placeholder="Ej.: Revisar el procedimiento de compras"
+                autocomplete="off"
+                required
+              />
+              <label class="compact-date-field" for="taskDueInput">
+                <span>Fecha opcional</span>
+                <input id="taskDueInput" name="dueDate" type="date" />
+              </label>
+              <label class="compact-select-field" for="taskTopicSelect">
+                <span>Tema opcional</span>
+                <select id="taskTopicSelect" name="topicId">
+                  <option value="">Sin tema</option>
+                </select>
+              </label>
+              <label class="compact-select-field" for="taskSubtopicSelect">
+                <span>Subtema opcional</span>
+                <select id="taskSubtopicSelect" name="subtopicId" disabled>
+                  <option value="">Sin subtema</option>
+                </select>
+              </label>
+              <button class="button button-primary" type="submit">Agregar pendiente</button>
+            </form>
+          </div>
+
+          <div class="section-toolbar">
+            <div class="filter-tabs" aria-label="Filtrar pendientes">
+              <button class="filter-tab is-active" data-task-filter="active" aria-pressed="true" type="button">
+                Activas <span id="activeCount">0</span>
+              </button>
+              <button class="filter-tab" data-task-filter="today" aria-pressed="false" type="button">
+                Hoy <span id="todayCount">0</span>
+              </button>
+              <button class="filter-tab" data-task-filter="waiting" aria-pressed="false" type="button">
+                En espera <span id="waitingCount">0</span>
+              </button>
+              <button class="filter-tab" data-task-filter="done" aria-pressed="false" type="button">
+                Hechas <span id="doneCount">0</span>
+              </button>
+            </div>
+            <button class="text-button" id="jumpToActivityButton" type="button">+ Registrar trabajo</button>
+          </div>
+
+          <div id="taskList" class="task-list"></div>
+        </section>
+
+        <section class="app-view is-active" id="activityView" data-view-panel="activity" aria-labelledby="activityHeading">
+          <div class="view-heading">
+            <div>
+              <span class="eyebrow">Registro de trabajo</span>
+              <h1 id="activityHeading">¿En qué trabajaste?</h1>
+              <p>Una línea alcanza. El informe semanal se arma con estos registros.</p>
+            </div>
+            <span class="week-pill" id="currentWeekPill"></span>
+          </div>
+
+          <form id="activityForm" class="activity-capture-card">
+            <div class="activity-main-field">
+              <label for="activityNoteInput">Lo que hiciste</label>
+              <textarea
+                id="activityNoteInput"
+                name="note"
+                rows="2"
+                maxlength="500"
+                placeholder="Ej.: Revisé el borrador y envié observaciones a Administración"
+                required
+              ></textarea>
+            </div>
+            <label for="activityTaskSelect">
+              Pendiente relacionado
+              <select id="activityTaskSelect" name="taskId">
+                <option value="">Sin tarea relacionada</option>
+              </select>
+            </label>
+            <label for="activityTopicSelect">
+              Tema
+              <select id="activityTopicSelect" name="topicId">
+                <option value="">Sin tema</option>
+              </select>
+            </label>
+            <label for="activitySubtopicSelect">
+              Subtema
+              <select id="activitySubtopicSelect" name="subtopicId" disabled>
+                <option value="">Sin subtema</option>
+              </select>
+            </label>
+            <label for="activityDateInput">
+              Fecha
+              <input id="activityDateInput" name="date" type="date" required />
+            </label>
+            <label for="activityStatusInput">
+              Estado
+              <select id="activityStatusInput" name="status">
+                <option value="work">Realizado</option>
+                <option value="in_progress">En curso</option>
+                <option value="blocked">Bloqueado</option>
+              </select>
+            </label>
+            <button class="button button-primary" type="submit">Registrar trabajo</button>
+          </form>
+
+          <div class="activity-toolbar">
+            <h2>Historial reciente</h2>
+            <button class="text-button" id="showAllActivityButton" type="button">Ver todo</button>
+          </div>
+          <div id="activityList" class="timeline"></div>
+        </section>
+
+        <section class="app-view" id="meetingsView" data-view-panel="meetings" aria-labelledby="meetingsHeading" hidden>
+          <div class="view-heading">
+            <div>
+              <span class="eyebrow">Reuniones</span>
+              <h1 id="meetingsHeading">Las reuniones que tuviste</h1>
+              <p>El título entra al informe; las notas quedan sólo para vos.</p>
+            </div>
+          </div>
+
+          <form id="meetingForm" class="entity-capture-card meeting-form">
+            <label class="entity-title-field" for="meetingTitleInput">
+              Título
+              <input id="meetingTitleInput" name="title" type="text" maxlength="240" placeholder="Ej.: Revisión con Finanzas" required />
+            </label>
+            <label for="meetingDateInput">
+              Fecha
+              <input id="meetingDateInput" name="date" type="date" required />
+            </label>
+            <label for="meetingTopicSelect">
+              Tema
+              <select id="meetingTopicSelect" name="topicId"><option value="">Sin tema</option></select>
+            </label>
+            <label for="meetingSubtopicSelect">
+              Subtema
+              <select id="meetingSubtopicSelect" name="subtopicId" disabled><option value="">Sin subtema</option></select>
+            </label>
+            <div class="entity-notes-field field-with-tools">
+              <label for="meetingNotesInput">
+                Notas opcionales
+                <textarea id="meetingNotesInput" name="notes" rows="3" maxlength="5000" aria-describedby="meetingLinkHint" placeholder="Acuerdos, decisiones o contexto. No se incluyen en el informe."></textarea>
+              </label>
+              <div class="field-tools">
+                <span class="format-hint" id="meetingLinkHint">También podés escribir <code>[texto](https://...)</code></span>
+                <button class="text-button" data-insert-link data-target="meetingNotesInput" type="button">Agregar enlace</button>
+              </div>
+            </div>
+            <button class="button button-primary" type="submit">Guardar reunión</button>
+          </form>
+          <div class="entity-list-heading"><h2>Reuniones registradas</h2></div>
+          <div id="meetingList" class="entity-list"></div>
+        </section>
+
+        <section class="app-view" id="notesView" data-view-panel="notes" aria-labelledby="notesHeading" hidden>
+          <div class="view-heading">
+            <div>
+              <span class="eyebrow">Notas</span>
+              <h1 id="notesHeading">Información para conservar</h1>
+              <p>Las notas no aparecen en el informe salvo que también registres el trabajo realizado.</p>
+            </div>
+          </div>
+
+          <form id="noteForm" class="entity-capture-card note-form">
+            <label class="entity-title-field" for="noteTitleInput">
+              Título
+              <input id="noteTitleInput" name="title" type="text" maxlength="240" placeholder="Ej.: Criterios para validar compras" required />
+            </label>
+            <label for="noteTopicSelect">
+              Tema
+              <select id="noteTopicSelect" name="topicId"><option value="">Sin tema</option></select>
+            </label>
+            <label for="noteSubtopicSelect">
+              Subtema
+              <select id="noteSubtopicSelect" name="subtopicId" disabled><option value="">Sin subtema</option></select>
+            </label>
+            <label for="noteMeetingSelect">
+              Reunión relacionada
+              <select id="noteMeetingSelect" name="meetingId"><option value="">Sin reunión</option></select>
+            </label>
+            <div class="entity-notes-field field-with-tools">
+              <label for="noteBodyInput">
+                Contenido
+                <textarea id="noteBodyInput" name="body" rows="5" maxlength="10000" aria-describedby="noteLinkHint" placeholder="Escribí la información que querés recuperar más adelante."></textarea>
+              </label>
+              <div class="field-tools">
+                <span class="format-hint" id="noteLinkHint">También podés escribir <code>[texto](https://...)</code></span>
+                <button class="text-button" data-insert-link data-target="noteBodyInput" type="button">Agregar enlace</button>
+              </div>
+            </div>
+            <button class="button button-primary" type="submit">Guardar nota</button>
+          </form>
+          <div class="entity-list-heading note-list-heading">
+            <h2>Notas guardadas</h2>
+            <div class="filter-tabs" aria-label="Ver notas">
+              <button class="filter-tab is-active" data-note-filter="active" aria-pressed="true" type="button">Activas</button>
+              <button class="filter-tab" data-note-filter="archived" aria-pressed="false" type="button">Archivadas</button>
+            </div>
+          </div>
+          <div id="noteList" class="entity-list note-grid"></div>
+        </section>
+
+        <section class="app-view" id="resourcesView" data-view-panel="resources" aria-labelledby="resourcesHeading" hidden>
+          <div class="view-heading">
+            <div>
+              <span class="eyebrow">Accesos de trabajo</span>
+              <h1 id="resourcesHeading">Recursos</h1>
+              <p>Guardá sistemas, documentos y herramientas para encontrarlos por nombre, tema o etiqueta.</p>
+            </div>
+          </div>
+
+          <form id="resourceForm" class="entity-capture-card resource-form">
+            <label class="entity-title-field" for="resourceTitleInput">
+              Nombre opcional
+              <input id="resourceTitleInput" name="title" type="text" maxlength="240" placeholder="Si lo dejás vacío, usamos el sitio" />
+            </label>
+            <label class="resource-url-field" for="resourceUrlInput">
+              Dirección
+              <input id="resourceUrlInput" name="url" type="url" maxlength="2000" placeholder="https://..." inputmode="url" required />
+            </label>
+            <label for="resourceTopicSelect">
+              Tema
+              <select id="resourceTopicSelect" name="topicId"><option value="">Sin tema</option></select>
+            </label>
+            <label for="resourceSubtopicSelect">
+              Subtema
+              <select id="resourceSubtopicSelect" name="subtopicId" disabled><option value="">Sin subtema</option></select>
+            </label>
+            <label class="resource-tags-field" for="resourceTagsInput">
+              Etiquetas
+              <input id="resourceTagsInput" name="tags" type="text" maxlength="300" placeholder="producción, manual, vpn" />
+            </label>
+            <label class="resource-description-field" for="resourceDescriptionInput">
+              Descripción opcional
+              <textarea id="resourceDescriptionInput" name="description" rows="3" maxlength="1200" placeholder="Para qué sirve o cuándo lo usás."></textarea>
+            </label>
+            <button class="button button-primary" type="submit">Guardar recurso</button>
+          </form>
+
+          <div class="entity-list-heading resource-list-heading">
+            <h2>Recursos guardados</h2>
+            <div class="filter-tabs" aria-label="Ver recursos">
+              <button class="filter-tab is-active" data-resource-filter="active" aria-pressed="true" type="button">Todos</button>
+              <button class="filter-tab" data-resource-filter="favorites" aria-pressed="false" type="button">Favoritos</button>
+              <button class="filter-tab" data-resource-filter="archived" aria-pressed="false" type="button">Archivados</button>
+            </div>
+          </div>
+          <div id="resourceList" class="entity-list resource-grid"></div>
+        </section>
+
+        <section class="app-view" id="topicsView" data-view-panel="topics" aria-labelledby="topicsHeading" hidden>
+          <div class="view-heading">
+            <div>
+              <span class="eyebrow">Categorías</span>
+              <h1 id="topicsHeading">Temas y subtemas</h1>
+              <p>Usá temas para las áreas generales y subtemas para ordenar el detalle.</p>
+            </div>
+          </div>
+          <form id="topicForm" class="topic-capture-card">
+            <label class="sr-only" for="topicNameInput">Nombre del tema</label>
+            <input id="topicNameInput" name="name" type="text" maxlength="120" placeholder="Ej.: Compras, Presupuesto 2027…" required />
+            <button class="button button-primary" type="submit">Crear tema</button>
+          </form>
+          <div id="topicList" class="topic-list"></div>
+        </section>
+
+        <section class="app-view" id="statsView" data-view-panel="stats" aria-labelledby="statsHeading" hidden>
+          <div class="view-heading stats-heading">
+            <div>
+              <span class="eyebrow">Panorama</span>
+              <h1 id="statsHeading">Estadísticas</h1>
+              <p>Una lectura visual de tu trabajo, reuniones y pendientes. Sin medir horas ni productividad artificial.</p>
+            </div>
+          </div>
+
+          <div class="stats-controls" aria-label="Período de las estadísticas">
+            <div class="stats-period-selector">
+              <button class="stats-period-button" data-stats-period="week" aria-pressed="false" type="button">Semana</button>
+              <button class="stats-period-button is-active" data-stats-period="month" aria-pressed="true" type="button">Mes</button>
+              <button class="stats-period-button" data-stats-period="year" aria-pressed="false" type="button">Año</button>
+            </div>
+            <div class="stats-range-navigation">
+              <button class="icon-button" id="previousStatsPeriodButton" type="button" aria-label="Período anterior">←</button>
+              <button class="stats-range-label" id="statsRangeLabel" type="button" title="Volver al período actual"></button>
+              <button class="icon-button" id="nextStatsPeriodButton" type="button" aria-label="Período siguiente">→</button>
+            </div>
+          </div>
+
+          <div class="stats-metrics" aria-label="Indicadores del período">
+            <article class="metric-card">
+              <span class="metric-label">Trabajo informado</span>
+              <strong id="statsWorkCount">0</strong>
+              <span class="metric-detail" id="statsWorkDetail"></span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">Reuniones</span>
+              <strong id="statsMeetingCount">0</strong>
+              <span class="metric-detail">títulos registrados</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">Tareas terminadas</span>
+              <strong id="statsCompletedCount">0</strong>
+              <span class="metric-detail">en este período</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">Pendientes actuales</span>
+              <strong id="statsActiveTaskCount">0</strong>
+              <span class="metric-detail">activas y en espera</span>
+            </article>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stats-card stats-trend-card">
+              <div class="stats-card-header">
+                <div>
+                  <span class="eyebrow">Ritmo</span>
+                  <h2>Actividad registrada</h2>
+                </div>
+                <div class="chart-legend" aria-label="Referencias">
+                  <span><i class="legend-work" aria-hidden="true"></i>Trabajo</span>
+                  <span><i class="legend-meeting" aria-hidden="true"></i>Reuniones</span>
+                </div>
+              </div>
+              <div id="statsTrendChart" class="stats-bar-chart"></div>
+            </article>
+
+            <article class="stats-card">
+              <span class="eyebrow">Distribución</span>
+                  <h2>Categorías más activas</h2>
+              <div id="statsTopicChart" class="topic-chart"></div>
+            </article>
+
+            <article class="stats-card">
+              <span class="eyebrow">Situación actual</span>
+              <h2>Estado de pendientes</h2>
+              <div id="statsTaskChart" class="task-state-chart"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="app-view" id="weekView" data-view-panel="week" aria-labelledby="weekHeading" hidden>
+          <div class="view-heading week-heading">
+            <div>
+              <span class="eyebrow">Resumen para compartir</span>
+              <h1 id="weekHeading">Tu semana, sin hacer memoria</h1>
+              <p>La bitácora reúne trabajo realizado y reuniones. Vos decidís qué copiar.</p>
+            </div>
+            <div class="week-navigation" aria-label="Cambiar semana">
+              <button class="icon-button" id="previousWeekButton" type="button" aria-label="Semana anterior">←</button>
+              <button class="week-range-button" id="weekRangeButton" type="button" title="Volver a esta semana"></button>
+              <button class="icon-button" id="nextWeekButton" type="button" aria-label="Semana siguiente">→</button>
+            </div>
+          </div>
+
+          <div class="week-layout">
+            <div class="summary-card">
+              <div class="summary-card-header">
+                <div>
+                  <span class="eyebrow">Borrador del correo</span>
+                  <h2>Listo para revisar</h2>
+                </div>
+                <button class="button button-primary" id="copySummaryButton" type="button">Copiar resumen</button>
+              </div>
+              <div class="summary-stats" aria-label="Contenido del resumen">
+                <span><strong id="weekTopicCount">0</strong> temas</span>
+                <span><strong id="weekWorkCount">0</strong> registros</span>
+                <span><strong id="weekMeetingCount">0</strong> reuniones</span>
+              </div>
+              <pre id="weeklySummary" class="weekly-summary" tabindex="0"></pre>
+              <div id="emptyWeekMessage" class="empty-week-note" hidden>
+                Esta semana todavía está en blanco. Registrá trabajo o una reunión y va a aparecer acá.
+              </div>
+            </div>
+
+            <aside class="week-notes-card" aria-labelledby="weekNotesHeading">
+              <span class="eyebrow">Toque personal</span>
+              <h2 id="weekNotesHeading">Algo para destacar</h2>
+              <p>Esta nota se suma al final del resumen de esta semana.</p>
+              <label class="sr-only" for="weekHighlightInput">Algo para destacar esta semana</label>
+              <textarea
+                id="weekHighlightInput"
+                rows="7"
+                maxlength="800"
+                placeholder="Ej.: Quedó pendiente la validación de Finanzas."
+              ></textarea>
+              <p class="autosave-label">Se guarda automáticamente.</p>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <span id="toastMessage"></span>
+      <button id="toastUndoButton" type="button" hidden>Deshacer</button>
+    </div>
+
+    <dialog id="linkDialog" class="confirm-dialog link-dialog" aria-labelledby="linkDialogTitle">
+      <form id="linkForm">
+        <span class="eyebrow">Enlace corto</span>
+        <h2 id="linkDialogTitle">Agregar un enlace</h2>
+        <label for="linkTextInput">
+          Texto que querés mostrar
+          <input id="linkTextInput" name="text" type="text" maxlength="120" placeholder="Ej.: Documento de compras" required />
+        </label>
+        <label for="linkUrlInput">
+          Dirección web
+          <input id="linkUrlInput" name="url" type="url" placeholder="https://..." required />
+        </label>
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancelLinkButton" type="button">Cancelar</button>
+          <button class="button button-primary" type="submit">Insertar enlace</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="contextDialog" class="confirm-dialog context-dialog" aria-labelledby="contextDialogTitle">
+      <div class="context-dialog-header">
+        <div>
+          <span class="eyebrow">Separar ámbitos</span>
+          <h2 id="contextDialogTitle">Administrar espacios</h2>
+        </div>
+        <button class="icon-button" id="closeContextDialogButton" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <p>Cada espacio mantiene separados su trabajo, pendientes, reuniones, notas, categorías e informes.</p>
+      <form id="contextCreateForm" class="context-create-form">
+        <label for="contextNameInput">Nuevo espacio<input id="contextNameInput" name="name" maxlength="80" placeholder="Ej.: AGESIC, UTU o Personal" required /></label>
+        <button class="button button-primary" type="submit">Crear espacio</button>
+      </form>
+      <div id="contextList" class="context-list"></div>
+    </dialog>
+
+    <dialog id="importDialog" class="confirm-dialog">
+      <form method="dialog">
+        <span class="eyebrow">Restaurar respaldo</span>
+        <h2>¿Reemplazar los datos actuales?</h2>
+        <p id="importDialogDescription"></p>
+        <div class="dialog-actions">
+          <button class="button button-quiet" value="cancel">Cancelar</button>
+          <button class="button button-danger" id="confirmImportButton" value="confirm">Sí, restaurar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="core.js?v=5"></script>
+    <script src="app.js?v=5"></script>
+  </body>
+</html>
