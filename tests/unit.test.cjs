@@ -44,6 +44,20 @@ test("normaliza recursos y descarta direcciones inseguras", () => {
   assert.deepEqual(normalized.resources[0].tags, ["uso diario"]);
 });
 
+test("permite cambiar el estado de una actividad manual en ambos sentidos", () => {
+  const transitions = [
+    ["in_progress", "work"],
+    ["work", "in_progress"],
+    ["blocked", "work"],
+    ["blocked", "in_progress"],
+    ["in_progress", "blocked"]
+  ];
+  transitions.forEach(([current, next]) => {
+    assert.equal(Core.transitionManualActivityType(current, next), next);
+  });
+  assert.equal(Core.transitionManualActivityType("completed", "work"), null);
+});
+
 test("aísla informes y estadísticas por espacio", () => {
   const state = Core.createInitialState();
   state.contexts.push({ id: "personal", name: "Personal" });

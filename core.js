@@ -7,6 +7,7 @@
 
   const SCHEMA_VERSION = 5;
   const DEFAULT_CONTEXT_ID = "general";
+  const MANUAL_ACTIVITY_TYPES = ["work", "in_progress", "blocked"];
 
   function createInitialState() {
     const now = new Date().toISOString();
@@ -191,6 +192,15 @@
       note: cleanText(item.note).slice(0, 500),
       deletedAt: isValidDate(item.deletedAt) ? item.deletedAt : null
     };
+  }
+
+  function isManualActivityType(type) {
+    return MANUAL_ACTIVITY_TYPES.includes(type);
+  }
+
+  function transitionManualActivityType(currentType, nextType) {
+    if (!isManualActivityType(currentType) || !isManualActivityType(nextType)) return null;
+    return nextType;
   }
 
   function normalizeNote(item, contextIds, fallbackContextId, topicById, subtopicById, meetingById, now) {
@@ -616,6 +626,8 @@
     buildWeeklyReport,
     buildStatistics,
     linkifyText,
+    isManualActivityType,
+    transitionManualActivityType,
     getWeekStart,
     addDays,
     toDateKey

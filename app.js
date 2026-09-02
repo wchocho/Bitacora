@@ -524,7 +524,7 @@
     if (!button) return;
     const item = state.activity.find((entry) => entry.id === button.dataset.activityId);
     if (!item) return;
-    if (button.dataset.action === "edit-activity" && ["work", "in_progress", "blocked"].includes(item.type)) {
+    if (button.dataset.action === "edit-activity" && Core.isManualActivityType(item.type)) {
       const opening = expandedActivityId !== item.id;
       expandedActivityId = opening ? item.id : null;
       renderActivity();
@@ -548,13 +548,15 @@
     if (!event.target.matches(".activity-edit-form")) return;
     event.preventDefault();
     const item = state.activity.find((entry) => entry.id === event.target.dataset.activityId);
-    if (!item || item.type !== "work") return;
+    if (!item) return;
     const data = new FormData(event.target);
+    const nextType = Core.transitionManualActivityType(item.type, String(data.get("status")));
+    if (!nextType) return;
     const note = String(data.get("note") || "").trim();
     if (!note) return;
     snapshotForUndo();
     item.note = note.slice(0, 500);
-    item.type = ["work", "in_progress", "blocked"].includes(String(data.get("status"))) ? String(data.get("status")) : "work";
+    item.type = nextType;
     item.topicId = String(data.get("topicId") || "") || null;
     item.subtopicId = selectedSubtopicId(item.topicId, String(data.get("subtopicId") || ""));
     expandedActivityId = null;
@@ -1097,7 +1099,7 @@
     const topic = getTopic(item.topicId);
     const subtopic = getSubtopic(item.subtopicId);
     const task = getTask(item.taskId);
-    const editable = ["work", "in_progress", "blocked"].includes(item.type);
+    const editable = Core.isManualActivityType(item.type);
     return `<article class="activity-row"><span class="activity-marker ${className}" aria-hidden="true">${mark}</span><div><p class="activity-note">${Core.linkifyText(item.note)}</p><div class="activity-meta">${label} · ${formatTime(item.at)}${topic ? ` · ${escapeHtml(topic.name)}` : ""}${subtopic ? ` / ${escapeHtml(subtopic.name)}` : ""}${task ? ` · ${escapeHtml(task.title)}` : ""}</div></div><div class="activity-row-actions">${editable ? `<button class="task-action-button" data-action="edit-activity" data-activity-id="${item.id}" type="button">${expandedActivityId === item.id ? "Cancelar" : "Editar"}</button>` : ""}<button class="task-action-button" data-action="delete-activity" data-activity-id="${item.id}" type="button">Eliminar</button></div>${expandedActivityId === item.id && editable ? renderActivityEditForm(item) : ""}</article>`;
   }
 
